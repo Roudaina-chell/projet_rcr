@@ -1,0 +1,92 @@
+[
+    {
+        "id": "S01",
+        "name": "Souadkia Anwar Edouja ",
+        "math": 16,
+        "programming": 18,
+        "problem_solving": 17,
+        "statistics": 14,
+        "networking": 12
+    },
+    {
+        "id": "S02",
+        "name": "Dib Aya",
+        "math": 17,
+        "programming": 15,
+        "problem_solving": 14,
+        "statistics": 19,
+        "networking": 11
+    },
+    {
+        "id": "S03",
+        "name": "Chelloug Roudaina",
+        "math": 12,
+        "programming": 18,
+        "problem_solving": 16,
+        "statistics": 13,
+        "networking": 17
+    },
+    {
+        "id": "S04",
+        "name": "Boutoutaou Raouan",
+        "math": 19,
+        "programming": 17,
+        "problem_solving": 18,
+        "statistics": 18,
+        "networking": 16
+    },
+    {
+        "id": "S05",
+        "name": " Yahyaoui Mehdi",
+        "math": 10,
+        "programming": 14,
+        "problem_solving": 15,
+        "statistics": 11,
+        "networking": 18
+    },
+    {
+        "id": "S06",
+        "name": " Triki Ines",
+        "math": 15,
+        "programming": 12,
+        "problem_solving": 13,
+        "statistics": 17,
+        "networking": 19
+    },
+    {
+        "id": "S07",
+        "name": "Hamlaoui Rayan",
+        "math": 14,
+        "programming": 16,
+        "problem_solving": 18,
+        "statistics": 15,
+        "networking": 15
+    },
+    {
+        "id": "S08",
+        "name": "Madi Youssef",
+        "math": 18,
+        "programming": 19,
+        "problem_solving": 17,
+        "statistics": 20,
+        "networking": 13
+    },
+    {
+        "id": "S09",
+        "name": "Boumaza Ilyes",
+        "math": 13,
+        "programming": 11,
+        "problem_solving": 14,
+        "statistics": 12,
+        "networking": 19
+    },
+    {
+        "id": "S10",
+        "name": "Laraba Louay",
+        "math": 11,
+        "programming": 17,
+        "problem_solving": 16,
+        "statistics": 16,
+        "networking": 14
+    }
+]
