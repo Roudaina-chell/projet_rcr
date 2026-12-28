@@ -1,4 +1,3 @@
-
 """
 classique.py
 Raisonnement en logique classique
@@ -8,8 +7,10 @@ Projet : Systeme d'orientation universitaire
 Dataset : 150 profils d'etudiants
 """
 
+
 import csv
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -36,7 +37,6 @@ NIVEAU_MIN = 65.0
 # (nom de la regle, ensemble des conditions, conclusion)
 #
 # Lecture : conditions (ET) => conclusion
-
 REGLES = [
     ("R0", {"cgpa_ok", "backlog_ok"}, "eligible"),
 
@@ -86,6 +86,17 @@ COLONNES_REQUISES = set(
 )
 
 
+def eligibilite_determinable(profil):
+    """Indique si les donnees permettent de conclure sur l'eligibilite."""
+    cgpa = profil["cgpa"]
+    backlog_count = profil["backlog_count"]
+    return (
+        (cgpa is not None and cgpa < CGPA_MIN)
+        or (backlog_count is not None and backlog_count > BACKLOG_MAX)
+        or (cgpa is not None and backlog_count is not None)
+    )
+
+
 # ============================================================
 # 4. EXTRACTION DES FAITS
 # ============================================================
@@ -101,23 +112,38 @@ def extraire_faits(profil):
     faits = set()
 
     # Conditions d'eligibilite
-    if profil["cgpa"] >= CGPA_MIN:
+    if profil["cgpa"] is not None and profil["cgpa"] >= CGPA_MIN:
         faits.add("cgpa_ok")
 
-    if profil["backlog_count"] <= BACKLOG_MAX:
+    if (
+        profil["backlog_count"] is not None
+        and profil["backlog_count"] <= BACKLOG_MAX
+    ):
         faits.add("backlog_ok")
 
     # Competences
-    if profil["programming_level"] >= NIVEAU_MIN:
+    if (
+        profil["programming_level"] is not None
+        and profil["programming_level"] >= NIVEAU_MIN
+    ):
         faits.add("prog_ok")
 
-    if profil["data_analysis_level"] >= NIVEAU_MIN:
+    if (
+        profil["data_analysis_level"] is not None
+        and profil["data_analysis_level"] >= NIVEAU_MIN
+    ):
         faits.add("data_ok")
 
-    if profil["domain_knowledge_level"] >= NIVEAU_MIN:
+    if (
+        profil["domain_knowledge_level"] is not None
+        and profil["domain_knowledge_level"] >= NIVEAU_MIN
+    ):
         faits.add("domaine_ok")
 
-    if profil["problem_solving_level"] >= NIVEAU_MIN:
+    if (
+        profil["problem_solving_level"] is not None
+        and profil["problem_solving_level"] >= NIVEAU_MIN
+    ):
         faits.add("pb_ok")
 
     # Interets
@@ -214,6 +240,7 @@ def raisonner(profil):
         "faits": sorted(faits_initiaux),
         "faits_finaux": sorted(faits_finaux),
         "eligible": "eligible" in faits_finaux,
+        "eligibilite_determinable": eligibilite_determinable(profil),
         "accessibles": accessibles,
         "recommandees": recommandees,
         "justifications": justifications
@@ -268,10 +295,30 @@ def charger_profils(chemin=CHEMIN_CSV):
 
             try:
                 for colonne in COLONNES_REELLES:
-                    ligne[colonne] = float(ligne[colonne])
+                    valeur = (ligne[colonne] or "").strip()
+                    ligne[colonne] = (
+                        float(valeur) if valeur else None
+                    )
 
                 for colonne in COLONNES_ENTIERES:
-                    ligne[colonne] = int(ligne[colonne])
+                    valeur = (ligne[colonne] or "").strip()
+                    if not valeur:
+                        ligne[colonne] = None
+                        continue
+
+                    nombre = float(valeur)
+                    if not math.isfinite(nombre) or not nombre.is_integer():
+                        raise ValueError(
+                            f"{colonne} doit etre un entier."
+                        )
+                    ligne[colonne] = int(nombre)
+
+                if ligne["profile_id"] is None:
+                    raise ValueError("profile_id ne peut pas etre vide.")
+                if ligne["access_eligible"] is None:
+                    raise ValueError(
+                        "access_eligible ne peut pas etre vide."
+                    )
 
                 # Verification des valeurs binaires
                 for colonne in (
@@ -280,24 +327,36 @@ def charger_profils(chemin=CHEMIN_CSV):
                     "interest_cybersecurity",
                     "access_eligible"
                 ):
-                    if ligne[colonne] not in (0, 1):
+                    if (
+                        ligne[colonne] is not None
+                        and ligne[colonne] not in (0, 1)
+                    ):
                         raise ValueError(
                             f"{colonne} doit etre egal a 0 ou 1."
                         )
 
                 # Verification des valeurs numeriques
                 for colonne in COLONNES_REELLES:
-                    if not 0 <= ligne[colonne] <= 100:
+                    valeur = ligne[colonne]
+                    if valeur is not None and (
+                        not math.isfinite(valeur)
+                        or not 0 <= valeur <= 100
+                    ):
                         raise ValueError(
                             f"{colonne} doit etre entre 0 et 100."
                         )
 
-                if ligne["cgpa"] < 0 or ligne["cgpa"] > 10:
+                if ligne["cgpa"] is not None and (
+                    ligne["cgpa"] < 0 or ligne["cgpa"] > 10
+                ):
                     raise ValueError(
                         "CGPA doit etre entre 0 et 10."
                     )
 
-                if ligne["backlog_count"] < 0:
+                if (
+                    ligne["backlog_count"] is not None
+                    and ligne["backlog_count"] < 0
+                ):
                     raise ValueError(
                         "backlog_count ne peut pas etre negatif."
                     )
@@ -337,7 +396,13 @@ def afficher(resultat):
 
     print("\nConclusion sur l'eligibilite :")
 
-    print(f"  Eligible : {resultat['eligible']}")
+    if resultat["eligible"]:
+        conclusion_eligibilite = "Eligible"
+    elif resultat["eligibilite_determinable"]:
+        conclusion_eligibilite = "Non eligible"
+    else:
+        conclusion_eligibilite = "Indeterminee (donnees manquantes)"
+    print(f"  {conclusion_eligibilite}")
 
     print("\nSpecialites accessibles :")
 
@@ -390,7 +455,13 @@ def evaluer_systeme(profils):
         resultat["eligible"] for resultat in resultats
     )
 
-    nb_non_eligibles = len(resultats) - nb_eligibles
+    nb_non_eligibles = sum(
+        r["eligibilite_determinable"] and not r["eligible"]
+        for r in resultats
+    )
+    nb_indetermines = sum(
+        not r["eligibilite_determinable"] for r in resultats
+    )
 
     nb_ia = sum(
         "IA" in r["accessibles"] for r in resultats
@@ -418,9 +489,18 @@ def evaluer_systeme(profils):
 
     # Comparaison avec la colonne de reference
     ecarts = []
+    profils_comparables = 0
+    profils_incomplets = 0
 
     for profil, resultat in zip(profils, resultats):
 
+        if (
+            not resultat["eligibilite_determinable"]
+        ):
+            profils_incomplets += 1
+            continue
+
+        profils_comparables += 1
         reference = bool(profil["access_eligible"])
 
         if resultat["eligible"] != reference:
@@ -437,6 +517,7 @@ def evaluer_systeme(profils):
 
     print(f"Eligibles       : {nb_eligibles}")
     print(f"Non eligibles   : {nb_non_eligibles}")
+    print(f"Indetermines    : {nb_indetermines}")
 
     print("\n--- SPECIALITES ACCESSIBLES ---")
 
@@ -453,11 +534,13 @@ def evaluer_systeme(profils):
     print("\n--- VERIFICATION ---")
 
     print(f"Ecarts avec access_eligible : {len(ecarts)}")
+    print(f"Profils compares             : {profils_comparables}")
+    print(f"Profils non evaluables       : {profils_incomplets}")
 
     if ecarts:
         print("Profils avec ecarts :", ecarts)
     else:
-        print("Tous les profils correspondent a la reference.")
+        print("Tous les profils comparables correspondent a la reference.")
 
     print("=" * 65)
 
@@ -542,6 +625,24 @@ def tester_systeme():
     assert "IA" in resultat["recommandees"]
 
     print("[OK] Test 5 : recommandation IA")
+
+    profil_incomplet = {
+        "profile_id": 2,
+        "cgpa": 7.0,
+        "backlog_count": None,
+        "programming_level": None,
+        "data_analysis_level": 80,
+        "domain_knowledge_level": 80,
+        "problem_solving_level": 80,
+        "interest_AI": None,
+        "interest_software": 0,
+        "interest_cybersecurity": 0,
+    }
+    resultat = raisonner(profil_incomplet)
+    assert resultat["eligible"] is False
+    assert resultat["eligibilite_determinable"] is False
+    assert "eligible" not in resultat["faits_finaux"]
+    print("[OK] Test 6 : donnees manquantes traitees comme inconnues")
 
     print("-" * 45)
     print("Tous les tests sont reussis !")
